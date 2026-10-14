@@ -5,3 +5,5 @@ bun.lock
 .gentle-ai-default-agent.json
 .gentle-ai-telemetry-runtime.json
 .ponytail-active
+/odd
+/service.json
