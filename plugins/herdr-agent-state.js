@@ -53,7 +53,9 @@ function request(method, params) {
     return Promise.resolve();
   }
 
-  const requestId = `${SOURCE}:${Date.now()}:${Math.floor(Math.random() * 1_000_000)
+  const requestId = `${SOURCE}:${Date.now()}:${Math.floor(
+    Math.random() * 1_000_000,
+  )
     .toString()
     .padStart(6, "0")}`;
   const request = {
@@ -176,4 +178,88 @@ export const HerdrAgentStatePlugin = async () => {
       }
     },
   };
+};
+
+// ─── OpenCode V2 Adapter ─────────────────────────────────────────────────────
+// OpenCode V2 does not run the V1 hooks object returned above. setup() reuses
+// the V1 factory (single source of the reporting logic) and registers a prompt
+// hook plus an event-stream subscription instead. The named export stays for
+// V1 rollback.
+
+// V2 events carry fields under `data` where V1 carried `properties`;
+// session.created/updated expose sessionID/parentID flat on data and are
+// shared across locations (translation mirrors engram.ts on this runtime).
+// TODO(v2-port): verify at runtime the field names of non-session events
+// (permission.*, question.*, session.status, session.idle, session.error) and
+// whether tool.execute.before/after still arrive on the event stream.
+function v1EventShape(event, directory) {
+  const type = event?.type;
+  const data = event?.data ?? {};
+  const location = event?.location?.directory ?? data.location?.directory;
+  if (location && location !== directory) {
+    return undefined;
+  }
+  const properties = { ...data };
+  if (typeof data.sessionID === "string") {
+    properties.info = { id: data.sessionID, parentID: data.parentID };
+  }
+  return { type, properties };
+}
+
+async function setupHerdrAgentStateV2(ctx) {
+  const hooks = await HerdrAgentStatePlugin();
+  const controller = new AbortController();
+  const registrations = [];
+  const cleanup = async () => {
+    controller.abort();
+    await Promise.all(
+      registrations.map((registration) => registration.dispose()),
+    );
+  };
+
+  try {
+    // V1 "chat.message" → V2 prompt hook; the handler only reads sessionID.
+    // TODO(v2-port): verify the prompt-hook event field name at runtime.
+    if (hooks["chat.message"]) {
+      registrations.push(
+        await ctx.session.hook("prompt", async (event) => {
+          await hooks["chat.message"]({ sessionID: event?.sessionID }, {});
+        }),
+      );
+    }
+
+    if (hooks.event) {
+      void (async () => {
+        try {
+          for await (const event of ctx.event.subscribe({
+            signal: controller.signal,
+          })) {
+            if (controller.signal.aborted) break;
+            const translated = v1EventShape(event, ctx.location.directory);
+            if (!translated) continue;
+            try {
+              await hooks.event({ event: translated });
+            } catch {
+              // One failing event must not stop state reporting.
+            }
+          }
+        } catch {
+          // The V2 stream ends when the server restarts; reporting resumes
+          // after a plugin reload.
+        }
+      })();
+    }
+    return cleanup;
+  } catch (cause) {
+    await cleanup();
+    throw cause;
+  }
+}
+
+// V1 loaders call the named factory above; V2 (v2.0.28+) validates this
+// default definition.
+export default {
+  id: "herdr-agent-state",
+  server: HerdrAgentStatePlugin,
+  setup: setupHerdrAgentStateV2,
 };
