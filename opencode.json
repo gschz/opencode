@@ -9,10 +9,18 @@
     "servers": {
       "chrome-devtools": {
         "command": [
-          "bunx",
-          "-y",
-          "chrome-devtools-mcp@latest",
-          "--executable-path=/usr/bin/brave",
+          "chrome-devtools-mcp",
+          "--executable-path=/usr/bin/brave-origin-nightly",
+          "--user-data-dir={env:HOME}/temp/brave-mcp-profile",
+          "--no-usage-statistics"
+        ],
+        "type": "local",
+        "disabled": true
+      },
+      "chrome-devtools-cdp": {
+        "command": [
+          "chrome-devtools-mcp",
+          "--browser-url=http://127.0.0.1:9222",
           "--no-usage-statistics"
         ],
         "type": "local",
@@ -29,7 +37,6 @@
       "context7": {
         "type": "remote",
         "url": "https://mcp.context7.com/mcp",
-        "disabled": false
       },
       "engram": {
         "command": [
@@ -41,57 +48,48 @@
       },
       "playwright": {
         "command": [
-          "bunx",
-          "-y",
-          "@playwright/mcp@latest",
+          "playwright-mcp",
+          "--executable-path=/usr/bin/brave-origin-nightly",
+          "--user-data-dir={env:HOME}/temp/brave-mcp-profile",
           "--headless",
-          "--isolated"
+        ],
+        "type": "local",
+        "disabled": true
+      },
+      "playwright-cdp": {
+        "command": [
+          "playwright-mcp",
+          "--cdp-endpoint=http://127.0.0.1:9222",
         ],
         "type": "local",
         "disabled": true
       },
       "semgrep": {
         "command": [
-          "uvx",
-          "--from",
-          "semgrep",
           "semgrep",
           "mcp"
         ],
-        "timeout": {
-          "catalog": 120000,
-          "execution": 120000
-        },
         "type": "local",
         "disabled": true
       },
       "unity": {
-        "type": "local",
         "command": [
-          "uvx",
-          "--from",
-          "mcpforunityserver",
           "mcp-for-unity",
           "--transport",
           "stdio"
         ],
+        "type": "local",
         "disabled": true
       },
       "google-docs": {
-        "type": "local",
         "command": [
-          "bunx",
-          "-y",
-          "@a-bonus/google-docs-mcp"
+          "google-docs-mcp"
         ],
-        "timeout": {
-          "catalog": 120000,
-          "execution": 120000
-        },
         "environment": {
           "GOOGLE_CLIENT_ID": "{env:GOOGLE_CLIENT_ID}",
           "GOOGLE_CLIENT_SECRET": "{env:GOOGLE_CLIENT_SECRET}"
         },
+        "type": "local",
         "disabled": true
       }
     }
