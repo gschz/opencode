@@ -4,7 +4,7 @@
     "name": "aura",
     "mode": "dark"
   },
-  "plugins": ["opencode-subagent-statusline", "opencode-sdd-engram-manage"],
+  "plugins": [],
   "diffs": {
     "wrap": "word"
   },
