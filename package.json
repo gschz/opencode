@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "@dietrichgebert/ponytail": "^4.8.4",
-    "@opencode-ai/plugin": "^1.18.21",
-    "@opencode/plugin": "^2.0.28"
+    "@opencode-ai/plugin": "^1.19.6",
+    "@opencode/plugin": "^2.4.4"
   }
 }
